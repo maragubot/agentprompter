@@ -168,3 +168,54 @@ To validate, paste https://maragubot.github.io/agentprompter/ into a chat app or
 ### Future work
 - One reviewer noted, and I confirmed, that Pages publishes the diary: `/agentprompter/docs/diary/2026-12-02-agent-typer.html` (rendered by the default Jekyll build) and the raw `.md` both return 200. The repo is public anyway, but this puts the diary on the site itself. Adding `exclude: [docs]` to a `_config.yml` would remove it from the site; a `.nojekyll` file would not. The lead should decide.
 - The card uses system fonts, so regenerating it on Linux or Windows will change the glyphs slightly.
+
+## Step 4: Custom domain, GitHub Actions deploy, and loose ends
+
+**Author:** domain-builder
+
+### Prompt Context
+
+**Verbatim prompt:** prompter.maragu.fun now CNAMEs to maragubot.github.io, use that
+**Interpretation:** The lead's brief: add a `CNAME` file and set the Pages custom domain; point every absolute URL (canonical, `og:url`, `og:image`, `twitter:image`, README) at https://prompter.maragu.fun/; change the URL on the OG card and regenerate `og.png`; keep the diary and the build sources off the site; list the new files and the MIT license in the README; set the repo homepage; enforce HTTPS if a certificate arrives in time; deploy and verify. Partway through, the lead changed requirement 4 at Markus's suggestion: instead of a Jekyll `_config.yml` with `exclude`, deploy with a GitHub Actions workflow that copies only the served files.
+**Inferred intent:** A short, memorable URL for sharing, with link previews that show it, and a site that serves the joke and nothing else.
+
+### What I did
+DNS already resolved when I started: `dig @8.8.8.8 prompter.maragu.fun` returned a CNAME to `maragubot.github.io.` with the four Pages IPs, and the `maragu.fun` nameservers are Cloudflare's (DNS-only, not proxied). So nothing waited on DNS.
+
+I added `/CNAME` (`prompter.maragu.fun`) and replaced the four old URLs in `/index.html` and the "Live" link in `/README.md`. `/site.webmanifest` uses relative `./` paths, and `/app.js` and `/content.js` contain no site URLs, so neither needed a change. In `/og/card.html`, the footer now reads `$ prompter.maragu.fun`. I regenerated `/og.png` following the card's comment: `python3 -m http.server 64021 --bind 127.0.0.1` in the worktree, then `playwright-cli run-code` from the scratchpad with a 1200x630 viewport, `document.fonts.ready` and a viewport screenshot, then `python3 og/optimize.py <raw> og.png 256`. The result is 118,910 B, 1200x630, palette mode, and I looked at it to check it. The icons contain no URL.
+
+I first wrote a `/_config.yml` that excluded `docs`, `og` and `README.md`. The lead then switched to Actions, so I removed it before committing. I added `/.github/workflows/pages.yml`: on push to `main` and `workflow_dispatch`; `contents: read`, `pages: write`, `id-token: write`; concurrency group `pages` without cancelling; one `deploy` job in the `github-pages` environment that checks out, copies an explicit list of files into `_site/` (index.html, style.css, content.js, app.js, og.png, favicon.svg, the four PNG icons, site.webmanifest, CNAME), then runs `actions/configure-pages`, `actions/upload-pages-artifact` with `path: _site`, and `actions/deploy-pages`. I took the versions from `gh api repos/<action>/releases/latest` and confirmed each major tag exists with `gh api repos/<action>/git/ref/tags/<vN>`: checkout v7 (v7.0.1), configure-pages v6 (v6.0.0), upload-pages-artifact v5 (v5.0.0), deploy-pages v5 (v5.0.1). I checked that the list covers every `src`/`href` in `index.html` and every icon in the manifest. The README file list now covers the icons, manifest, `og.png`, `og/`, `CNAME`, the workflow and the diary, and a new "License" section says MIT.
+
+Order of the live changes: I committed `436a6ac`. Then, before pushing, I ran `gh api -X PUT repos/maragubot/agentprompter/pages -f build_type=workflow`, then `... -f cname=prompter.maragu.fun`. I checked that `cname` survived and that `origin/main` had no new commit, pushed with `git push origin worktree-agent-typer:main`, and set the homepage with `gh repo edit --homepage https://prompter.maragu.fun/`. `gh run watch 46869538716 --exit-status` showed every step green, and the deploy took 21 s. About a minute after the domain was set, the certificate state was `approved` (Let's Encrypt, CN and SAN `prompter.maragu.fun`, expires 2027-03-02), so I ran `gh api -X PUT .../pages -F https_enforced=true`.
+
+Verification ran through scratchpad scripts (`verify.sh`, `redirect.sh`, `cert.sh`). https://maragubot.github.io/agentprompter/ and `/agentprompter/og.png` now return 301 to the custom domain. On https://prompter.maragu.fun/ the HTML carries the new canonical, `og:url`, `og:image` and `twitter:image`. These all return 200 with the right content types: og.png, favicon.svg, favicon-32x32.png, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest, style.css, app.js, content.js and CNAME. These return 404: `/docs/diary/2026-12-02-agent-typer.html` and `.md`, `/og/card.html`, `/og/icon.html`, `/og/optimize.py`, `/README.md`, `/README.html` and `/LICENSE`. The live `og.png` has the same SHA-256 as the committed one. A playwright-cli run on the live HTTPS page pressed 600 keys and reached 46 agents and 7 tiles. It recorded 0 console errors or warnings, no page errors and no responses at 400 or above, and the icon links resolved on the new domain.
+
+### Why
+Actions gives exact control: the site is whatever the copy step lists, instead of everything minus a Jekyll exclude list. It also removes Jekyll from the picture, so files beginning with `_` or `.` need no thought. I switched the build type before pushing so the legacy Jekyll build never ran on the new commit. I set the cname after the switch because, on a legacy branch build, changing the custom domain can make GitHub commit a `CNAME` file to the publishing branch, and that commit would have raced my push.
+
+### What worked
+- DNS and the certificate both arrived far faster than the brief expected. The certificate was approved within roughly two minutes of setting the domain.
+- Switching `build_type` kept the existing deployment serving until the workflow replaced it, so the site never went down.
+- Scratchpad scripts for every `gh api` and curl check avoided the harness refusals noted in Step 3.
+
+### What didn't work
+- `openssl x509 -noout -ext subjectAltName` failed with `unknown option -ext`, because macOS ships LibreSSL. `openssl x509 -noout -text | grep -A1 "Subject Alternative Name"` worked.
+- Right after `https_enforced=true`, `http://prompter.maragu.fun/` still answered 200 instead of redirecting to HTTPS, and the github.io redirect pointed at `http://` rather than `https://`. Enforcement takes a while to propagate; see "Future work" for how it ended.
+- The card page logs one console error when rendered (`404 ... /favicon.ico`), because it has no icon link. It does not affect the screenshot.
+
+### What I learned
+- The Pages API answers `https_certificate.state: "new"` immediately after a cname is set, then `approved` once Let's Encrypt issues the certificate. `https_enforced` drops to `false` when the domain changes, even if it was `true` on github.io.
+- `actions/upload-pages-artifact@v5` skips dotfiles unless `include-hidden-files: true`. Nothing served here starts with a dot, so it does not matter yet.
+- On a workflow-built site, the `CNAME` file in the artifact is ignored; the custom domain lives only in the Pages settings. The file stays in the repo and the artifact as documentation and as a fallback if someone switches back to a branch build.
+
+### What was tricky
+The order of the live changes, described under "Why". Getting it wrong would either briefly publish the diary through a legacy build of the new commit, or leave a GitHub-authored CNAME commit on `main` that the next push would have to merge.
+
+### What warrants review
+I self-reviewed with the code-review skill twice, at low effort: once over the original `_config.yml` diff and once over the final workflow diff. Neither run found a correctness issue. The first asked whether `site.webmanifest` still pointed at `/agentprompter/`; it does not (`start_url` and `scope` are `./`). The second noted that the copy step fails the deploy if a listed file is missing; all listed files exist, and a loud failure is the behaviour I want. One trade-off to review: the workflow's copy list must change whenever the page gains an asset, or that asset 404s only in production. The README says so next to the workflow entry.
+
+To validate: open https://prompter.maragu.fun/, mash, and check the tab icon; paste the URL into a chat app and check that the card shows `$ prompter.maragu.fun`; confirm that https://prompter.maragu.fun/og/card.html and `/docs/diary/2026-12-02-agent-typer.html` return 404; run `gh api repos/maragubot/agentprompter/pages` and expect `build_type: workflow`, `cname: prompter.maragu.fun`, an approved certificate, and `https_enforced: true`.
+
+### Future work
+- Confirm that HTTPS enforcement has propagated: `http://prompter.maragu.fun/` should 301 to `https://`, and so should the github.io redirect.
+- `LICENSE` is not served. That is deliberate, since the repo is the license's home, but it could be added to the copy list if wanted.
