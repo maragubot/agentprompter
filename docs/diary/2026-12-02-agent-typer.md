@@ -217,5 +217,5 @@ I self-reviewed with the code-review skill twice, at low effort: once over the o
 To validate: open https://prompter.maragu.fun/, mash, and check the tab icon; paste the URL into a chat app and check that the card shows `$ prompter.maragu.fun`; confirm that https://prompter.maragu.fun/og/card.html and `/docs/diary/2026-12-02-agent-typer.html` return 404; run `gh api repos/maragubot/agentprompter/pages` and expect `build_type: workflow`, `cname: prompter.maragu.fun`, an approved certificate, and `https_enforced: true`.
 
 ### Future work
-- Confirm that HTTPS enforcement has propagated: `http://prompter.maragu.fun/` should 301 to `https://`, and so should the github.io redirect.
+- HTTPS enforcement took effect after the next deploy (run 46869951589, for the diary commit): `http://prompter.maragu.fun/` now returns 301 to `https://`. The github.io redirect still pointed at `http://prompter.maragu.fun/` at last check, which makes two hops that end on HTTPS. It will probably switch to `https://` directly once GitHub's edge catches up; recheck later.
 - `LICENSE` is not served. That is deliberate, since the repo is the license's home, but it could be added to the copy list if wanted.
