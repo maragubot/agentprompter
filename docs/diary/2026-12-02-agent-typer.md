@@ -202,6 +202,7 @@ Actions gives exact control: the site is whatever the copy step lists, instead o
 - `openssl x509 -noout -ext subjectAltName` failed with `unknown option -ext`, because macOS ships LibreSSL. `openssl x509 -noout -text | grep -A1 "Subject Alternative Name"` worked.
 - Right after `https_enforced=true`, `http://prompter.maragu.fun/` still answered 200 instead of redirecting to HTTPS, and the github.io redirect pointed at `http://` rather than `https://`. Enforcement takes a while to propagate; see "Future work" for how it ended.
 - The card page logs one console error when rendered (`404 ... /favicon.ico`), because it has no icon link. It does not affect the screenshot.
+- The third deploy (run 46870054617, for commit `e0fe0bd`) failed in `actions/deploy-pages@v5`, even though the upload step had succeeded: `Found 0 artifact(s)` and then `Error: No artifacts named "github-pages" were found for this workflow run.` This looks like a race between uploading the artifact and querying its metadata. `gh run rerun 46870054617` succeeded on attempt 2. The site kept serving the previous deploy the whole time.
 
 ### What I learned
 - The Pages API answers `https_certificate.state: "new"` immediately after a cname is set, then `approved` once Let's Encrypt issues the certificate. `https_enforced` drops to `false` when the domain changes, even if it was `true` on github.io.
