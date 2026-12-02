@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AgentPrompter // mash keys, dispatch agents</title>
+  <meta name="description" content="Like hackertyper, but every keystroke sends prompts to an ever-growing swarm of AI agents. No code was written. Many tokens were burned.">
+  <meta name="theme-color" content="#020604">
+  <meta property="og:title" content="AgentPrompter">
+  <meta property="og:description" content="Mash your keyboard. Command a swarm of AI agents. Burn a data center's worth of tokens.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23020604'/%3E%3Ctext x='1' y='12' font-family='monospace' font-size='11' fill='%2333ff66'%3E%3E_%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="rain" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <header id="top">
+      <div class="brand">
+        <span class="logo glitch" data-text="AGENT//PROMPTER">AGENT//PROMPTER</span>
+        <span class="tagline">distributed prompt dispatch for the post-code era</span>
+      </div>
+      <div class="top-meta">
+        <span id="yolo-badge" class="badge badge-red" hidden>--dangerously-skip-permissions</span>
+        <span class="badge">MODEL: biggest-one-available</span>
+        <span class="badge">TEMP: 2.0</span>
+        <span id="clock" class="badge">UPTIME 00:00:00</span>
+      </div>
+    </header>
+
+    <section id="hud" aria-label="Swarm telemetry">
+      <div class="stat"><span class="k">AGENTS ACTIVE</span><span class="v" id="s-agents">0</span></div>
+      <div class="stat"><span class="k">TOKENS BURNED</span><span class="v" id="s-tokens">0</span></div>
+      <div class="stat"><span class="k">$ SPENT</span><span class="v amber" id="s-dollars">$0.00</span></div>
+      <div class="stat stat-ctx"><span class="k">CONTEXT WINDOW</span><span class="v" id="s-ctx">0%</span><span class="bar"><i id="s-ctx-bar"></i></span></div>
+      <div class="stat"><span class="k">GPU TEMP</span><span class="v" id="s-gpu">38&deg;C</span></div>
+      <div class="stat"><span class="k">DATA CENTERS BUILT</span><span class="v" id="s-dc">0</span></div>
+      <div class="stat stat-loc"><span class="k">LOC +0 -0</span><span class="v" id="s-loc">net: 0</span></div>
+      <div class="stat"><span class="k">HUMAN OVERSIGHT</span><span class="v" id="s-human">100%</span></div>
+      <div class="stat"><span class="k">SWARM STATUS</span><span class="v" id="s-status">NOMINAL</span></div>
+    </section>
+
+    <main id="main">
+      <section class="panel" id="console-panel">
+        <div class="panel-hd"><span>&#9608; COMMAND CONSOLE</span><span id="console-meta">tty/agents0</span></div>
+        <div id="console" aria-live="off"></div>
+      </section>
+      <section class="panel" id="swarm-panel">
+        <div class="panel-hd"><span>&#9608; AGENT SWARM</span><span id="swarm-meta">0 online</span></div>
+        <div id="swarm"></div>
+      </section>
+    </main>
+
+    <footer id="bottom">
+      <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+      <div class="hints">
+        <span>alt&times;3 &middot; caps&times;3 &middot; esc &middot; type <b>help</b></span>
+        <span class="dim">this website was written by an agent. many tokens were harmed.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- start screen -->
+  <div id="start" class="overlay show">
+    <div class="start-box">
+      <pre class="robots" aria-hidden="true">
+ [o_o]   [0_0]   [^_^]   [@_@]   [-_-]
+ /|_|\   /|_|\   /|_|\   /|_|\   /|_|\
+  / \     / \     / \     / \     / \  </pre>
+      <h1 class="glitch" data-text="AGENT//PROMPTER">AGENT//PROMPTER</h1>
+      <p class="start-hint">Start mashing your keyboard. The agents are waiting.<span class="cur"></span></p>
+      <p class="dim">(on a phone? tap anywhere)</p>
+    </div>
+  </div>
+
+  <!-- big flashy overlay: ACCESS GRANTED / DENIED, agent edition -->
+  <div id="big" class="overlay" role="alert">
+    <div class="big-box">
+      <div class="big-title" id="big-title"></div>
+      <div class="big-sub" id="big-sub"></div>
+    </div>
+  </div>
+
+  <!-- permission prompt -->
+  <div id="perm" class="overlay" role="dialog" aria-labelledby="perm-q">
+    <div class="perm-box">
+      <div class="perm-hd">PERMISSION REQUIRED</div>
+      <p id="perm-q"></p>
+      <pre id="perm-cmd"></pre>
+      <ul class="perm-opts" id="perm-opts">
+        <li data-opt="y"><b>[y]</b> Yes</li>
+        <li data-opt="Y"><b>[Y]</b> YES</li>
+        <li data-opt="a"><b>[a]</b> Always (all agents, forever)</li>
+        <li data-opt="!"><b>[!]</b> Yes, and don't tell anyone</li>
+        <li data-opt="n" class="disabled"><b>[n]</b> No <i>(not available on your plan)</i></li>
+      </ul>
+      <div class="perm-foot" id="perm-foot">press any key to approve</div>
+      <div class="stamp" id="perm-stamp">APPROVED</div>
+    </div>
+  </div>
+
+  <!-- context compaction -->
+  <div id="compact" class="overlay">
+    <div class="compact-box">
+      <div class="compact-title">CONTEXT WINDOW EXCEEDED</div>
+      <div class="compact-sub">compacting conversation... forgetting the important parts first</div>
+      <div class="bar big-bar"><i></i></div>
+    </div>
+  </div>
+
+  <!-- 429 -->
+  <div id="ratelimit" class="overlay">
+    <div class="big-box deny">
+      <div class="big-title">429</div>
+      <div class="big-sub">TOO MANY REQUESTS. YOU ARE PROMPTING TOO HARD.</div>
+      <div class="rl-count">Retry-After: <span id="rl-sec">3</span>s</div>
+      <div class="rl-hold" id="rl-hold"></div>
+    </div>
+  </div>
+
+  <!-- help -->
+  <div id="help" class="overlay">
+    <div class="help-box">
+      <div class="perm-hd">MAN AGENTPROMPTER(1)</div>
+      <pre>
+NAME
+    agentprompter - command a swarm of AI agents by mashing keys
+
+SYNOPSIS
+    mash [any key]...
+
+OPTIONS
+    alt alt alt        approve everything. ship it.
+    caps caps caps     get rate limited on purpose
+    enter / tab        autocomplete the current prompt
+    backspace          un-prompt (agents ignore this)
+    esc                dismiss whatever is happening
+    yolo               --dangerously-skip-permissions
+    lgtm               self-explanatory
+    ???                try: sudo, rust, coffee, please, stop, exit
+    &uarr;&uarr;&darr;&darr;&larr;&rarr;&larr;&rarr;ba         you know what this does
+
+BUGS
+    yes.
+</pre>
+      <div class="perm-foot">press any key to close</div>
+    </div>
+  </div>
+
+  <div id="toasts" aria-live="polite"></div>
+  <textarea id="kbd" aria-label="Type here to dispatch prompts" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  <div id="crt" aria-hidden="true"></div>
+
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
