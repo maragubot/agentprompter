@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>AgentPrompter OG card (1200x630)</title>
+  <!--
+    Source for /og.png. Not linked from the site.
+    Regenerate: serve the repo root, open /og/card.html in headless Chromium with a
+    1200x630 viewport at device scale factor 1, screenshot the viewport, then run
+    `python3 og/optimize.py <screenshot> og.png 256`. Uses system fonts; the
+    committed og.png was rendered on macOS (SF Mono / Menlo).
+  -->
+  <style>
+    :root {
+      --fg: #33ff66;
+      --fg-dim: #1d8a3c;
+      --fg-hi: #c4ffd4;
+      --amber: #ffb000;
+      --cyan: #38e8ff;
+      --red: #ff3b4e;
+      --line: rgba(51, 255, 102, 0.32);
+      --glow: 0 0 8px rgba(51, 255, 102, 0.55);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #000; }
+    .card {
+      position: relative;
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 30% 30%, rgba(51, 255, 102, 0.10), transparent 60%),
+        #020604;
+      color: var(--fg);
+      font-family: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", Consolas, "DejaVu Sans Mono", monospace;
+      text-shadow: var(--glow);
+      padding: 38px 56px 34px;
+    }
+    .frame {
+      position: absolute;
+      inset: 18px;
+      border: 1px solid var(--line);
+    }
+    .frame::before, .frame::after {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: 3px solid var(--fg);
+      box-shadow: var(--glow);
+    }
+    .frame::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; }
+    .frame::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; }
+    .content { position: relative; display: flex; flex-direction: column; height: 100%; }
+
+    .top { display: flex; justify-content: space-between; align-items: center; font-size: 17px; color: var(--fg-dim); }
+    .top .live { color: var(--fg); }
+    .top .live b { color: var(--red); text-shadow: 0 0 8px rgba(255, 59, 78, 0.8); }
+    .badges { display: flex; gap: 10px; }
+    .badge { border: 1px solid var(--line); padding: 3px 9px; font-size: 15px; }
+
+    h1 {
+      margin: 40px 0 0;
+      font-size: 108px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--fg-hi);
+      text-shadow:
+        -4px 0 0 rgba(255, 79, 216, 0.75),
+        4px 0 0 rgba(56, 232, 255, 0.65),
+        0 0 22px rgba(51, 255, 102, 0.7);
+      white-space: nowrap;
+    }
+    h1 .sl { color: var(--fg); }
+    .tag { margin-top: 24px; font-size: 40px; font-weight: 700; white-space: nowrap; }
+    .tag .a { color: var(--fg-hi); }
+    .tag .b { color: var(--cyan); text-shadow: 0 0 10px rgba(56, 232, 255, 0.6); }
+    .tag .c { color: var(--amber); text-shadow: 0 0 10px rgba(255, 176, 0, 0.6); }
+
+    .hud { margin-top: 36px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .stat {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(51, 255, 102, 0.08), rgba(0, 0, 0, 0.2));
+      padding: 8px 14px 10px;
+    }
+    .stat .k { font-size: 14px; letter-spacing: 0.12em; color: var(--fg-dim); }
+    .stat .v { font-size: 34px; font-weight: 800; color: var(--fg-hi); white-space: nowrap; }
+    .stat .v.amber { color: var(--amber); text-shadow: 0 0 10px rgba(255, 176, 0, 0.6); }
+    .stat .v.hot { color: var(--red); text-shadow: 0 0 10px rgba(255, 59, 78, 0.75); }
+
+    .swarm { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .tile { border: 1px solid var(--line); background: rgba(4, 18, 10, 0.9); --c: var(--fg); font-size: 14px; }
+    .tile .hd { display: flex; justify-content: space-between; padding: 4px 9px; border-bottom: 1px solid var(--line); background: rgba(51, 255, 102, 0.06); color: var(--fg-dim); }
+    .tile .hd b { color: var(--fg-hi); }
+    .tile .st { display: inline-block; margin: 7px 9px 0; padding: 2px 7px; color: var(--c); border: 1px solid var(--c); text-shadow: 0 0 8px var(--c); white-space: nowrap; }
+    .tile .log { padding: 5px 9px 8px; line-height: 1.4; }
+    .tile .ln { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile .ln.old { color: var(--fg-dim); }
+    .tile.halluc { --c: #ff4fd8; }
+    .tile.perm { --c: var(--amber); border-color: var(--amber); }
+    .tile.right { --c: var(--cyan); }
+
+    .bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; font-size: 22px; }
+    .url { color: var(--fg-hi); }
+    .url .p { color: var(--amber); }
+    .cur { display: inline-block; width: 0.6em; height: 1em; margin-left: 4px; vertical-align: -0.12em; background: var(--fg); box-shadow: var(--glow); }
+    .note { color: var(--fg-dim); font-size: 17px; }
+    .note b { color: var(--red); font-weight: 400; text-shadow: 0 0 8px rgba(255, 59, 78, 0.7); }
+
+    .crt {
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.26) 0, rgba(0, 0, 0, 0.26) 1px, transparent 1px, transparent 3px),
+        radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.6) 100%);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="frame"></div>
+    <div class="content">
+      <div class="top">
+        <span class="live"><b>&#9679;</b> tty/agents0 &middot; swarm uplink established</span>
+        <span class="badges">
+          <span class="badge">MODEL: biggest-one-available</span>
+          <span class="badge">TEMP: 2.0</span>
+        </span>
+      </div>
+
+      <h1>AGENT<span class="sl">//</span>PROMPTER</h1>
+      <div class="tag"><span class="a">Mash keys.</span> <span class="b">Dispatch agents.</span> <span class="c">Burn tokens.</span></div>
+
+      <div class="hud">
+        <div class="stat"><div class="k">AGENTS ACTIVE</div><div class="v">1,048,576</div></div>
+        <div class="stat"><div class="k">TOKENS BURNED</div><div class="v">9.4 Qa</div></div>
+        <div class="stat"><div class="k">$ SPENT</div><div class="v amber">$41.3M</div></div>
+        <div class="stat"><div class="k">HUMAN OVERSIGHT</div><div class="v hot">0%</div></div>
+      </div>
+
+      <div class="swarm">
+        <div class="tile"><div class="hd"><b>agent-0042</b><span>architect</span></div><span class="st">ultrathinking</span><div class="log"><div class="ln old">spawned 64 sub-agents</div><div class="ln">&gt; refactor the refactor</div></div></div>
+        <div class="tile halluc"><div class="hd"><b>agent-1337</b><span>researcher</span></div><span class="st">hallucinating</span><div class="log"><div class="ln old">read 0 of 400 docs</div><div class="ln">&gt; citing RFC 99999</div></div></div>
+        <div class="tile perm"><div class="hd"><b>agent-2048</b><span>devops</span></div><span class="st">asking to rm -rf</span><div class="log"><div class="ln old">target: / (recursive)</div><div class="ln">&gt; it's fine, it's prod</div></div></div>
+        <div class="tile right"><div class="hd"><b>agent-4096</b><span>reviewer</span></div><span class="st">You're absolutely right!</span><div class="log"><div class="ln old">diff: +48,211 -3</div><div class="ln">&gt; LGTM (did not look)</div></div></div>
+      </div>
+
+      <div class="bottom">
+        <span class="url"><span class="p">$</span> maragubot.github.io/agentprompter<span class="cur"></span></span>
+        <span class="note">net LOC: <b>-12,408</b></span>
+      </div>
+    </div>
+    <div class="crt"></div>
+  </div>
+</body>
+</html>

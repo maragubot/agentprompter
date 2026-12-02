@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>AgentPrompter icon renderer</title>
+  <!--
+    Renders /favicon.svg full-bleed on the brand background, for the PNG icons.
+    Regenerate: serve the repo root, open /og/icon.html in headless Chromium at
+    device scale factor 1 with a square viewport (180, 192, 512 or 32 px), screenshot it,
+    then run `python3 og/optimize.py <screenshot> <icon>.png`. Outputs:
+    apple-touch-icon.png (180), icon-192.png, icon-512.png, favicon-32x32.png.
+  -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #020604; overflow: hidden; }
+    img { display: block; width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <img src="../favicon.svg" alt="">
+</body>
+</html>
